@@ -1,0 +1,1306 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Secreto - Sorteio Interativo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            festive: {
+              50: '#fef2f2',
+              100: '#fee2e2',
+              500: '#ef4444',
+              600: '#dc2626',
+              700: '#b91c1c',
+              800: '#991b1b',
+              900: '#7f1d1d',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #fff1f2 0%, #fffbeb 45%, #f8fafc 100%);
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+    .gift-shimmer {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 50%, #b45309 100%);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-festive-600 selection:text-white pb-16">
+
+  <!-- Toast Notification Container (Substitui alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 max-w-md pointer-events-none"></div>
+
+  <!-- Modal Customizado de Confirmação (Substitui confirm/alert) -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 border border-slate-100 transform transition-all scale-95 opacity-0" id="custom-modal-card">
+      <div class="flex items-center gap-3 mb-3">
+        <div id="modal-icon-wrapper" class="w-11 h-11 rounded-2xl bg-festive-100 text-festive-600 flex items-center justify-center shrink-0">
+          <i data-lucide="help-circle" class="w-6 h-6"></i>
+        </div>
+        <h3 id="modal-title" class="font-display font-bold text-xl text-slate-900">Confirmação</h3>
+      </div>
+      <p id="modal-message" class="text-slate-600 text-sm leading-relaxed mb-6">Tem certeza?</p>
+      <div class="flex justify-end gap-3">
+        <button id="modal-cancel-btn" class="px-4 py-2.5 rounded-xl font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+        <button id="modal-confirm-btn" class="px-5 py-2.5 rounded-xl font-semibold bg-festive-600 text-white hover:bg-festive-700 shadow-md shadow-festive-600/20 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Colar Vários Nomes -->
+  <div id="bulk-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display font-bold text-xl text-slate-900 flex items-center gap-2">
+          <i data-lucide="users" class="w-5 h-5 text-festive-600"></i>
+          Adicionar Vários Participantes
+        </h3>
+        <button onclick="closeBulkModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-500 mb-3">
+        Cole uma lista com um nome por linha. Você pode incluir a dica de presente separada por traço ou vírgula (ex: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">Ana - Livros de ficção</code>).
+      </p>
+      <textarea id="bulk-textarea" rows="6" placeholder="João Silva - Camisa tamanho G&#10;Maria Oliveira - Chocolates&#10;Carlos Souza&#10;Fernanda Lima - Caneca criativa" class="w-full rounded-2xl border border-slate-200 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500/30 focus:border-festive-500 mb-4"></textarea>
+      <div class="flex justify-end gap-3">
+        <button onclick="closeBulkModal()" class="px-4 py-2.5 rounded-xl font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+        <button onclick="processBulkAdd()" class="px-5 py-2.5 rounded-xl font-semibold bg-festive-600 text-white hover:bg-festive-700 shadow-md shadow-festive-600/20 transition">Importar Lista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA EXCLUSIVA DE REVELAÇÃO VIA LINK SECRETO (HASH #r=...)            -->
+  <!-- ===================================================================== -->
+  <div id="secret-link-view" class="hidden min-h-screen flex-col items-center justify-center p-4">
+    <div class="max-w-md w-full glass-card rounded-3xl shadow-2xl overflow-hidden border border-amber-200/60">
+      <!-- Topo Festivo -->
+      <div class="gift-shimmer p-7 text-center text-white relative overflow-hidden">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md mb-3 animate-float shadow-lg">
+          <i data-lucide="gift" class="w-8 h-8 text-amber-300"></i>
+        </div>
+        <p class="text-xs uppercase tracking-widest font-semibold text-amber-200 mb-1">Convite Secreto</p>
+        <h1 id="link-event-name" class="font-display font-extrabold text-2xl leading-tight">Amigo Secreto</h1>
+        <div id="link-event-meta" class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-white/90"></div>
+      </div>
+
+      <!-- Corpo da Revelação -->
+      <div class="p-6 sm:p-8 text-center">
+        <p class="text-sm text-slate-500 mb-1">Olá,</p>
+        <h2 id="link-giver-name" class="font-display font-bold text-2xl text-slate-900 mb-5">Participante</h2>
+
+        <!-- Etapa 1: Botão para abrir o envelope -->
+        <div id="link-locked-box" class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-6">
+          <p class="text-sm text-slate-600 mb-5">
+            Certifique-se de que ninguém está olhando para a sua tela antes de revelar quem você tirou!
+          </p>
+          <button onclick="unlockSecretLinkCard()" class="w-full py-3.5 px-6 rounded-2xl font-display font-bold text-white bg-festive-600 hover:bg-festive-700 shadow-lg shadow-festive-600/30 transition transform active:scale-95 flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+            Revelar Meu Amigo Secreto
+          </button>
+        </div>
+
+        <!-- Etapa 2: Resultado Revelado -->
+        <div id="link-revealed-box" class="hidden">
+          <div class="bg-gradient-to-br from-festive-50 to-amber-50 border-2 border-festive-200 rounded-2xl p-6 mb-5 shadow-inner">
+            <span class="inline-block px-3 py-1 rounded-full bg-festive-100 text-festive-700 text-xs font-bold uppercase tracking-wider mb-2">
+              Você tirou
+            </span>
+            <div id="link-receiver-name" class="font-display font-extrabold text-3xl text-festive-700 break-words mb-3">
+              Nome Sorteado
+            </div>
+            <div id="link-receiver-wish-box" class="bg-white/90 rounded-xl p-3.5 text-left border border-amber-200/70">
+              <p class="text-xs font-semibold text-amber-700 uppercase tracking-wider flex items-center gap-1.5 mb-1">
+                <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i> Dica de Presente
+              </p>
+              <p id="link-receiver-wish" class="text-sm text-slate-700 font-medium">Nenhuma dica informada.</p>
+            </div>
+          </div>
+
+          <button onclick="hideSecretLinkCard()" class="w-full py-3 px-4 rounded-xl font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition flex items-center justify-center gap-2 text-sm">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+            Ocultar Resultado
+          </button>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-slate-100">
+          <button onclick="exitSecretLinkMode()" class="text-xs font-medium text-slate-400 hover:text-festive-600 transition">
+            Criar meu próprio sorteio de Amigo Secreto &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APLICATIVO PRINCIPAL DE ORGANIZAÇÃO E SORTEIO                        -->
+  <!-- ===================================================================== -->
+  <div id="main-app-view" class="max-w-4xl mx-auto px-4 pt-6 sm:pt-10">
+
+    <!-- Cabeçalho -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl gift-shimmer text-white flex items-center justify-center shadow-lg shadow-festive-600/25 shrink-0">
+          <i data-lucide="gift" class="w-6 h-6 text-amber-300"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
+            Amigo Secreto
+          </h1>
+          <p class="text-sm text-slate-500">Organize, sorteie com restrições e revele sem spoilers</p>
+        </div>
+      </div>
+
+      <button onclick="confirmResetAll()" class="self-start sm:self-auto px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-white hover:bg-festive-50 hover:text-festive-600 border border-slate-200 shadow-sm transition flex items-center gap-2">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        Novo Sorteio / Limpar Tudo
+      </button>
+    </header>
+
+    <!-- Navegação por Etapas (Configurar vs Resultados) -->
+    <div id="stage-tabs" class="hidden mb-6 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-2 gap-1.5">
+      <button id="tab-setup" onclick="switchMainStage('setup')" class="py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition">
+        <i data-lucide="settings-2" class="w-4 h-4"></i>
+        1. Participantes & Regras
+      </button>
+      <button id="tab-reveal" onclick="switchMainStage('reveal')" class="py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition">
+        <i data-lucide="party-popper" class="w-4 h-4"></i>
+        2. Revelação do Sorteio
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ETAPA 1: CONFIGURAÇÃO, PARTICIPANTES E RESTRIÇÕES                   -->
+    <!-- =================================================================== -->
+    <div id="setup-section" class="space-y-6">
+
+      <!-- Card 1: Detalhes do Evento -->
+      <section class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
+        <h2 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2 mb-4">
+          <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+            <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+          </span>
+          Detalhes do Evento
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Nome do Evento</label>
+            <input type="text" id="event-name" oninput="saveEventDetails()" placeholder="Ex: Amigo Secreto da Família" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500/30 focus:border-festive-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Data / Local (Opcional)</label>
+            <input type="text" id="event-date" oninput="saveEventDetails()" placeholder="Ex: 24/12 às 20h - Casa da Vó" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500/30 focus:border-festive-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Valor Sugerido (Opcional)</label>
+            <input type="text" id="event-budget" oninput="saveEventDetails()" placeholder="Ex: R$ 50,00 a R$ 80,00" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500/30 focus:border-festive-500" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Cadastro de Participantes -->
+      <section class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-festive-100 text-festive-700 flex items-center justify-center">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+            </span>
+            Participantes
+            <span id="participant-count-badge" class="ml-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0</span>
+          </h2>
+          <button onclick="openBulkModal()" class="text-xs font-semibold text-festive-600 hover:text-festive-700 bg-festive-50 hover:bg-festive-100 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="list-plus" class="w-4 h-4"></i>
+            Colar vários nomes
+          </button>
+        </div>
+
+        <!-- Formulário de Adição -->
+        <div class="flex flex-col sm:flex-row gap-2.5 mb-5">
+          <input type="text" id="input-name" placeholder="Nome do participante *" class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500/30 focus:border-festive-500" />
+          <input type="text" id="input-wish" placeholder="Dica de presente (opcional)" class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500/30 focus:border-festive-500" />
+          <button onclick="addParticipant()" class="px-5 py-3 rounded-xl font-semibold text-sm text-white bg-festive-600 hover:bg-festive-700 shadow-md shadow-festive-600/20 transition flex items-center justify-center gap-2 shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Adicionar
+          </button>
+        </div>
+
+        <!-- Lista de Participantes -->
+        <div id="participants-empty" class="text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-2xl">
+          <i data-lucide="users" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+          <p class="text-sm font-medium text-slate-500">Nenhum participante cadastrado ainda.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Adicione pelo menos 3 pessoas para realizar o sorteio.</p>
+        </div>
+
+        <ul id="participants-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></ul>
+      </section>
+
+      <!-- Card 3: Regras de Restrição (Opcional) -->
+      <section class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
+        <div class="mb-4">
+          <h2 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+              <i data-lucide="shield-ban" class="w-4 h-4"></i>
+            </span>
+            Restrições do Sorteio <span class="text-xs font-normal text-slate-400">(Opcional)</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">Evite que casais ou familiares próximos tirem um ao outro.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-4">
+          <select id="restrict-giver" class="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500/30">
+            <option value="">Quem tira...</option>
+          </select>
+
+          <span class="text-xs font-bold uppercase tracking-wider text-festive-600 text-center px-1">não pode tirar</span>
+
+          <select id="restrict-receiver" class="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500/30">
+            <option value="">Quem é tirado...</option>
+          </select>
+
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 px-2 py-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="restrict-mutual" checked class="rounded text-festive-600 focus:ring-festive-500 w-4 h-4" />
+            Mútuo (ambos)
+          </label>
+
+          <button onclick="addRestriction()" class="px-4 py-2.5 rounded-xl font-semibold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 transition shrink-0">
+            Bloquear
+          </button>
+        </div>
+
+        <div id="restrictions-list" class="flex flex-wrap gap-2"></div>
+      </section>
+
+      <!-- Botão Principal: Realizar Sorteio -->
+      <div class="pt-2">
+        <button onclick="executeDraw()" class="w-full py-4 px-6 rounded-2xl font-display font-extrabold text-lg text-white gift-shimmer hover:opacity-95 shadow-xl shadow-festive-700/25 transition transform active:scale-[0.99] flex items-center justify-center gap-3">
+          <i data-lucide="sparkles" class="w-6 h-6 text-amber-300"></i>
+          Realizar Sorteio Agora
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ETAPA 2: MODO DE REVELAÇÃO (PRESENCIAL & ONLINE)                    -->
+    <!-- =================================================================== -->
+    <div id="reveal-section" class="hidden space-y-6">
+
+      <!-- Banner de Status do Sorteio -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 border-l-emerald-500">
+        <div>
+          <div class="flex items-center gap-2 text-emerald-700 font-bold text-sm mb-1">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            Sorteio realizado com sucesso!
+          </div>
+          <h2 id="summary-event-title" class="font-display font-bold text-xl text-slate-900">Amigo Secreto</h2>
+          <p id="summary-event-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="confirmRedraw()" class="self-start sm:self-center px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition flex items-center gap-1.5">
+          <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+          Sortear Novamente
+        </button>
+      </div>
+
+      <!-- Seletor de Modo de Revelação -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="mode-btn-person" onclick="switchRevealMode('person')" class="p-4 rounded-2xl border-2 text-left transition flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-festive-100 text-festive-600 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="smartphone" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-display font-bold text-base text-slate-900">Passar o Celular</div>
+            <p class="text-xs text-slate-500 mt-0.5">Estão todos juntos? Cada pessoa toca no seu nome, vê o resultado e oculta antes de passar.</p>
+          </div>
+        </button>
+
+        <button id="mode-btn-online" onclick="switchRevealMode('online')" class="p-4 rounded-2xl border-2 text-left transition flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="send" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-display font-bold text-base text-slate-900">Links & WhatsApp</div>
+            <p class="text-xs text-slate-500 mt-0.5">Envie um link secreto individual para cada participante abrir no próprio celular.</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- MODO A: PRESENCIAL ("PASSAR O CELULAR") -->
+      <div id="in-person-container" class="glass-card rounded-3xl p-5 sm:p-7 shadow-sm">
+        <!-- Grade de Seleção de Participante -->
+        <div id="in-person-grid-view">
+          <div class="text-center max-w-md mx-auto mb-6">
+            <h3 class="font-display font-bold text-lg text-slate-900">Quem está com o celular agora?</h3>
+            <p class="text-xs text-slate-500 mt-1">Toque no seu nome abaixo para descobrir quem você tirou.</p>
+          </div>
+          <div id="in-person-buttons" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Tela de Confirmação e Revelação Individual -->
+        <div id="in-person-reveal-view" class="hidden max-w-md mx-auto text-center py-4">
+          <!-- Passo 1: Confirmar identidade -->
+          <div id="in-person-confirm-step">
+            <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
+              <i data-lucide="user-check" class="w-8 h-8"></i>
+            </div>
+            <p class="text-sm text-slate-500 mb-1">Confirme sua identidade</p>
+            <h3 class="font-display font-extrabold text-2xl text-slate-900 mb-3">
+              Você é mesmo <span id="confirm-person-name" class="text-festive-600">Nome</span>?
+            </h3>
+            <p class="text-xs text-slate-500 mb-6">
+              Garanta que ninguém mais esteja olhando para a tela antes de revelar!
+            </p>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button onclick="cancelInPersonReveal()" class="flex-1 py-3 px-4 rounded-xl font-semibold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                Voltar
+              </button>
+              <button onclick="confirmInPersonReveal()" class="flex-1 py-3 px-5 rounded-xl font-display font-bold text-sm text-white bg-festive-600 hover:bg-festive-700 shadow-lg shadow-festive-600/25 transition flex items-center justify-center gap-2">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+                Sim, sou eu! Revelar
+              </button>
+            </div>
+          </div>
+
+          <!-- Passo 2: Resultado Revelado -->
+          <div id="in-person-result-step" class="hidden">
+            <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">
+              Resultado de <span id="result-giver-name" class="text-slate-700"></span>
+            </p>
+            <div class="bg-gradient-to-br from-festive-50 to-amber-50 border-2 border-festive-200 rounded-3xl p-6 mb-6 shadow-inner">
+              <span class="inline-block px-3 py-1 rounded-full bg-festive-600 text-white text-xs font-bold uppercase tracking-wider mb-3">
+                Seu Amigo Secreto é
+              </span>
+              <div id="result-receiver-name" class="font-display font-extrabold text-3xl sm:text-4xl text-festive-700 break-words mb-4">
+                Nome Sorteado
+              </div>
+              <div class="bg-white/90 rounded-2xl p-4 text-left border border-amber-200/80">
+                <p class="text-xs font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1.5 mb-1">
+                  <i data-lucide="gift" class="w-3.5 h-3.5"></i> Dica de Presente
+                </p>
+                <p id="result-receiver-wish" class="text-sm text-slate-700 font-medium">Nenhuma dica informada.</p>
+              </div>
+            </div>
+
+            <button onclick="finishInPersonTurn()" class="w-full py-3.5 px-6 rounded-2xl font-display font-bold text-white bg-slate-900 hover:bg-slate-800 shadow-lg transition flex items-center justify-center gap-2">
+              <i data-lucide="eye-off" class="w-5 h-5"></i>
+              Ocultar e passar para o próximo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODO B: ONLINE ("LINKS / MENSAGENS PARA WHATSAPP") -->
+      <div id="online-container" class="hidden glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
+        <div class="mb-5">
+          <h3 class="font-display font-bold text-lg text-slate-900">Enviar Links Secretos</h3>
+          <p class="text-xs text-slate-500 mt-1">
+            Cada link contém o resultado criptografado em Base64 na própria URL. Envie pelo WhatsApp ou copie a mensagem pronta para cada participante!
+          </p>
+        </div>
+
+        <div id="online-links-list" class="space-y-3"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA JAVASCRIPT                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. ESTADO DA APLICAÇÃO E PERSISTÊNCIA (LOCALSTORAGE)
+    // =========================================================================
+    const STORAGE_KEY = 'amigo_secreto_app_v1';
+
+    let appState = {
+      event: {
+        name: 'Amigo Secreto',
+        date: '',
+        budget: ''
+      },
+      participants: [], // [{ id, name, wish }]
+      restrictions: [], // [{ giverId, receiverId }]
+      drawResults: null, // { [giverId]: receiverId }
+      viewedIds: [],     // IDs que já visualizaram no modo presencial
+      activeStage: 'setup', // 'setup' | 'reveal'
+      revealMode: 'person'  // 'person' | 'online'
+    };
+
+    let currentActivePersonId = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) {
+        console.error('Erro ao carregar dados do LocalStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Erro ao salvar dados no LocalStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 2. UTILITÁRIOS DE UI (TOASTS, MODAIS E CONFETES)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-emerald-600 text-white shadow-emerald-600/20',
+        error: 'bg-festive-600 text-white shadow-festive-600/20',
+        info: 'bg-slate-800 text-white shadow-slate-800/20'
+      };
+
+      const icons = {
+        success: 'check-circle',
+        error: 'alert-circle',
+        info: 'info'
+      };
+
+      toast.className = `${styles[type] || styles.info} pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl text-sm font-medium transform transition-all duration-300 translate-y-[-10px] opacity-0`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+        <span>${escapeHTML(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons({ root: toast });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-[-10px]');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function openConfirmModal({ title, message, confirmText = 'Confirmar', onConfirm }) {
+      const modal = document.getElementById('custom-modal');
+      const card = document.getElementById('custom-modal-card');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      const cancelBtn = document.getElementById('modal-cancel-btn');
+      confirmBtn.textContent = confirmText;
+
+      const close = () => {
+        card.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 150);
+      };
+
+      cancelBtn.onclick = close;
+      confirmBtn.onclick = () => {
+        close();
+        if (onConfirm) onConfirm();
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+      });
+    }
+
+    function fireConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#dc2626', '#f59e0b', '#10b981', '#fbbf24']
+        });
+      }
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function generateId() {
+      return Math.random().toString(36).substring(2, 10);
+    }
+
+    // Codificação Base64 segura para caracteres UTF-8 (acentos, emojis)
+    function encodePayloadBase64(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let binString = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binString += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodePayloadBase64(base64Url) {
+      try {
+        let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) {
+          base64 += '=';
+        }
+        const binString = atob(base64);
+        const bytes = new Uint8Array(binString.length);
+        for (let i = 0; i < binString.length; i++) {
+          bytes[i] = binString.charCodeAt(i);
+        }
+        const jsonStr = new TextDecoder().decode(bytes);
+        return JSON.parse(jsonStr);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // =========================================================================
+    // 3. GESTÃO DE EVENTO, PARTICIPANTES E RESTRIÇÕES
+    // =========================================================================
+    function saveEventDetails() {
+      appState.event.name = document.getElementById('event-name').value.trim() || 'Amigo Secreto';
+      appState.event.date = document.getElementById('event-date').value.trim();
+      appState.event.budget = document.getElementById('event-budget').value.trim();
+      saveState();
+    }
+
+    function addParticipant() {
+      const nameInput = document.getElementById('input-name');
+      const wishInput = document.getElementById('input-wish');
+      const name = nameInput.value.trim();
+      const wish = wishInput.value.trim();
+
+      if (!name) {
+        showToast('Digite o nome do participante.', 'error');
+        nameInput.focus();
+        return;
+      }
+
+      const duplicate = appState.participants.some(p => p.name.toLowerCase() === name.toLowerCase());
+      if (duplicate) {
+        showToast('Já existe um participante com esse nome.', 'error');
+        nameInput.focus();
+        return;
+      }
+
+      appState.participants.push({
+        id: generateId(),
+        name,
+        wish
+      });
+
+      // Se havia um sorteio anterior, invalida ao alterar participantes
+      if (appState.drawResults) {
+        appState.drawResults = null;
+        appState.viewedIds = [];
+      }
+
+      nameInput.value = '';
+      wishInput.value = '';
+      nameInput.focus();
+
+      saveState();
+      renderSetup();
+      showToast(`${name} adicionado(a)!`, 'success');
+    }
+
+    function removeParticipant(id) {
+      const person = appState.participants.find(p => p.id === id);
+      appState.participants = appState.participants.filter(p => p.id !== id);
+      appState.restrictions = appState.restrictions.filter(r => r.giverId !== id && r.receiverId !== id);
+
+      if (appState.drawResults) {
+        appState.drawResults = null;
+        appState.viewedIds = [];
+      }
+
+      saveState();
+      renderSetup();
+      if (person) showToast(`${person.name} removido(a).`, 'info');
+    }
+
+    // Modal de importação em lote
+    function openBulkModal() {
+      document.getElementById('bulk-modal').classList.remove('hidden');
+      document.getElementById('bulk-modal').classList.add('flex');
+      document.getElementById('bulk-textarea').focus();
+    }
+
+    function closeBulkModal() {
+      document.getElementById('bulk-modal').classList.add('hidden');
+      document.getElementById('bulk-modal').classList.remove('flex');
+    }
+
+    function processBulkAdd() {
+      const raw = document.getElementById('bulk-textarea').value;
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+
+      if (lines.length === 0) {
+        showToast('Cole pelo menos um nome na caixa de texto.', 'error');
+        return;
+      }
+
+      let addedCount = 0;
+      lines.forEach(line => {
+        // Suporta formato "Nome - Dica" ou "Nome, Dica"
+        let name = line;
+        let wish = '';
+        const separatorMatch = line.match(/^([^-–,]+)[-–,]\s*(.+)$/);
+        if (separatorMatch) {
+          name = separatorMatch[1].trim();
+          wish = separatorMatch[2].trim();
+        }
+
+        if (name && !appState.participants.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+          appState.participants.push({
+            id: generateId(),
+            name,
+            wish
+          });
+          addedCount++;
+        }
+      });
+
+      if (addedCount > 0) {
+        appState.drawResults = null;
+        appState.viewedIds = [];
+        saveState();
+        renderSetup();
+        showToast(`${addedCount} participante(s) importado(s)!`, 'success');
+      } else {
+        showToast('Nenhum nome novo foi adicionado (nomes duplicados são ignorados).', 'info');
+      }
+
+      document.getElementById('bulk-textarea').value = '';
+      closeBulkModal();
+    }
+
+    function addRestriction() {
+      const giverId = document.getElementById('restrict-giver').value;
+      const receiverId = document.getElementById('restrict-receiver').value;
+      const isMutual = document.getElementById('restrict-mutual').checked;
+
+      if (!giverId || !receiverId) {
+        showToast('Selecione os dois participantes para criar a restrição.', 'error');
+        return;
+      }
+
+      if (giverId === receiverId) {
+        showToast('Ninguém já não pode tirar a si mesmo!', 'info');
+        return;
+      }
+
+      const addPair = (g, r) => {
+        const exists = appState.restrictions.some(item => item.giverId === g && item.receiverId === r);
+        if (!exists) {
+          appState.restrictions.push({ giverId: g, receiverId: r });
+        }
+      };
+
+      addPair(giverId, receiverId);
+      if (isMutual) {
+        addPair(receiverId, giverId);
+      }
+
+      if (appState.drawResults) {
+        appState.drawResults = null;
+        appState.viewedIds = [];
+      }
+
+      saveState();
+      renderSetup();
+      showToast('Restrição adicionada!', 'success');
+    }
+
+    function removeRestriction(index) {
+      appState.restrictions.splice(index, 1);
+      if (appState.drawResults) {
+        appState.drawResults = null;
+        appState.viewedIds = [];
+      }
+      saveState();
+      renderSetup();
+    }
+
+    // =========================================================================
+    // 4. ALGORITMO DE SORTEIO COM BACKTRACKING (DERANGEMENT + RESTRIÇÕES)
+    // =========================================================================
+    function findValidAssignment(participants, restrictions) {
+      const n = participants.length;
+      if (n < 3) return null;
+
+      // Mapa de opções válidas para cada participante
+      const validChoices = {};
+      for (const giver of participants) {
+        const blockedIds = new Set(
+          restrictions.filter(r => r.giverId === giver.id).map(r => r.receiverId)
+        );
+        blockedIds.add(giver.id); // Nunca tira a si mesmo
+
+        const allowed = participants
+          .filter(receiver => !blockedIds.has(receiver.id))
+          .map(receiver => receiver.id);
+
+        if (allowed.length === 0) {
+          return null; // Impossível logo de início
+        }
+        validChoices[giver.id] = allowed;
+      }
+
+      // Ordena participantes do mais restrito para o menos restrito (heurística MRV)
+      // para resolver instantaneamente e evitar loops infinitos
+      const orderedGivers = [...participants].sort(
+        (a, b) => validChoices[a.id].length - validChoices[b.id].length
+      );
+
+      const usedReceivers = new Set();
+      const assignment = {};
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function backtrack(idx) {
+        if (idx === n) return true;
+
+        const giver = orderedGivers[idx];
+        const candidates = shuffleArray(validChoices[giver.id]);
+
+        for (const receiverId of candidates) {
+          if (!usedReceivers.has(receiverId)) {
+            usedReceivers.add(receiverId);
+            assignment[giver.id] = receiverId;
+
+            if (backtrack(idx + 1)) {
+              return true;
+            }
+
+            usedReceivers.delete(receiverId);
+            delete assignment[giver.id];
+          }
+        }
+        return false;
+      }
+
+      const success = backtrack(0);
+      return success ? assignment : null;
+    }
+
+    function executeDraw() {
+      if (appState.participants.length < 3) {
+        showToast('Adicione pelo menos 3 participantes para fazer o sorteio!', 'error');
+        return;
+      }
+
+      const result = findValidAssignment(appState.participants, appState.restrictions);
+
+      if (!result) {
+        showToast(
+          'Sorteio matematicamente impossível com as restrições atuais! Remova alguma restrição ou adicione mais pessoas.',
+          'error'
+        );
+        return;
+      }
+
+      appState.drawResults = result;
+      appState.viewedIds = [];
+      appState.activeStage = 'reveal';
+      saveState();
+
+      fireConfetti();
+      renderApp();
+      showToast('Sorteio concluído com sucesso!', 'success');
+    }
+
+    function confirmRedraw() {
+      openConfirmModal({
+        title: 'Sortear Novamente?',
+        message: 'Isso irá gerar uma nova combinação secreta e invalidar os links anteriores. Deseja continuar?',
+        confirmText: 'Sim, sortear de novo',
+        onConfirm: () => executeDraw()
+      });
+    }
+
+    function confirmResetAll() {
+      openConfirmModal({
+        title: 'Limpar Tudo e Novo Sorteio?',
+        message: 'Todos os participantes, restrições e resultados salvos neste navegador serão apagados.',
+        confirmText: 'Limpar Tudo',
+        onConfirm: () => {
+          localStorage.removeItem(STORAGE_KEY);
+          appState = {
+            event: { name: 'Amigo Secreto', date: '', budget: '' },
+            participants: [],
+            restrictions: [],
+            drawResults: null,
+            viewedIds: [],
+            activeStage: 'setup',
+            revealMode: 'person'
+          };
+          renderApp();
+          showToast('Tudo limpo! Pronto para um novo sorteio.', 'info');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. RENDERIZAÇÃO DA TELA DE CONFIGURAÇÃO
+    // =========================================================================
+    function renderSetup() {
+      document.getElementById('event-name').value = appState.event.name === 'Amigo Secreto' ? '' : appState.event.name;
+      document.getElementById('event-date').value = appState.event.date || '';
+      document.getElementById('event-budget').value = appState.event.budget || '';
+
+      const countBadge = document.getElementById('participant-count-badge');
+      countBadge.textContent = appState.participants.length;
+
+      const listEl = document.getElementById('participants-list');
+      const emptyEl = document.getElementById('participants-empty');
+
+      if (appState.participants.length === 0) {
+        emptyEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = appState.participants.map((p, idx) => `
+          <li class="flex items-center justify-between gap-3 bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-sm hover:border-festive-200 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-xl bg-festive-50 text-festive-700 font-display font-bold text-xs flex items-center justify-center shrink-0">
+                ${idx + 1}
+              </div>
+              <div class="min-w-0">
+                <p class="font-semibold text-sm text-slate-900 truncate">${escapeHTML(p.name)}</p>
+                <p class="text-xs text-slate-500 truncate">
+                  ${p.wish ? `🎁 ${escapeHTML(p.wish)}` : '<span class="text-slate-400 italic">Sem dica de presente</span>'}
+                </p>
+              </div>
+            </div>
+            <button onclick="removeParticipant('${p.id}')" title="Remover" class="p-2 rounded-xl text-slate-400 hover:text-festive-600 hover:bg-festive-50 transition shrink-0">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </li>
+        `).join('');
+      }
+
+      // Atualiza dropdowns de restrições
+      const giverSelect = document.getElementById('restrict-giver');
+      const receiverSelect = document.getElementById('restrict-receiver');
+      const optionsHtml = appState.participants
+        .map(p => `<option value="${p.id}">${escapeHTML(p.name)}</option>`)
+        .join('');
+
+      giverSelect.innerHTML = `<option value="">Quem tira...</option>${optionsHtml}`;
+      receiverSelect.innerHTML = `<option value="">Quem é tirado...</option>${optionsHtml}`;
+
+      // Lista de restrições ativas
+      const restrictionsEl = document.getElementById('restrictions-list');
+      if (appState.restrictions.length === 0) {
+        restrictionsEl.innerHTML = `<p class="text-xs text-slate-400 italic">Nenhuma restrição configurada.</p>`;
+      } else {
+        restrictionsEl.innerHTML = appState.restrictions.map((r, index) => {
+          const giver = appState.participants.find(p => p.id === r.giverId);
+          const receiver = appState.participants.find(p => p.id === r.receiverId);
+          if (!giver || !receiver) return '';
+          return `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-festive-50 border border-festive-200 text-xs font-medium text-festive-800">
+              <span><strong>${escapeHTML(giver.name)}</strong> &rarr; não tira <strong>${escapeHTML(receiver.name)}</strong></span>
+              <button onclick="removeRestriction(${index})" class="text-festive-500 hover:text-festive-700 ml-1">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </span>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. RENDERIZAÇÃO DA TELA DE REVELAÇÃO (PRESENCIAL E ONLINE)
+    // =========================================================================
+    function switchMainStage(stage) {
+      if (stage === 'reveal' && !appState.drawResults) {
+        showToast('Realize o sorteio primeiro!', 'info');
+        return;
+      }
+      appState.activeStage = stage;
+      saveState();
+      renderApp();
+    }
+
+    function switchRevealMode(mode) {
+      appState.revealMode = mode;
+      saveState();
+      renderRevealSection();
+    }
+
+    function renderRevealSection() {
+      if (!appState.drawResults) return;
+
+      // Cabeçalho do evento sorteado
+      document.getElementById('summary-event-title').textContent = appState.event.name || 'Amigo Secreto';
+      const metaParts = [];
+      if (appState.event.date) metaParts.push(`📅 ${appState.event.date}`);
+      if (appState.event.budget) metaParts.push(`💰 Sugestão: ${appState.event.budget}`);
+      metaParts.push(`👥 ${appState.participants.length} participantes`);
+      document.getElementById('summary-event-subtitle').textContent = metaParts.join('  •  ');
+
+      // Estilo dos botões de modo
+      const btnPerson = document.getElementById('mode-btn-person');
+      const btnOnline = document.getElementById('mode-btn-online');
+      const personContainer = document.getElementById('in-person-container');
+      const onlineContainer = document.getElementById('online-container');
+
+      if (appState.revealMode === 'person') {
+        btnPerson.className = 'p-4 rounded-2xl border-2 border-festive-600 bg-festive-50/50 text-left transition flex items-start gap-3.5 shadow-sm';
+        btnOnline.className = 'p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition flex items-start gap-3.5';
+        personContainer.classList.remove('hidden');
+        onlineContainer.classList.add('hidden');
+        renderInPersonGrid();
+      } else {
+        btnOnline.className = 'p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/50 text-left transition flex items-start gap-3.5 shadow-sm';
+        btnPerson.className = 'p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition flex items-start gap-3.5';
+        onlineContainer.classList.remove('hidden');
+        personContainer.classList.add('hidden');
+        renderOnlineLinks();
+      }
+
+      lucide.createIcons();
+    }
+
+    // --- Modo Presencial ("Passar o Celular") ---
+    function renderInPersonGrid() {
+      document.getElementById('in-person-grid-view').classList.remove('hidden');
+      document.getElementById('in-person-reveal-view').classList.add('hidden');
+
+      const container = document.getElementById('in-person-buttons');
+      container.innerHTML = appState.participants.map(p => {
+        const alreadyViewed = appState.viewedIds.includes(p.id);
+        return `
+          <button onclick="startInPersonReveal('${p.id}')" class="p-4 rounded-2xl border ${alreadyViewed ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-white border-slate-200 hover:border-festive-500 hover:shadow-md text-slate-900'} transition flex items-center justify-between gap-2 text-left group">
+            <div class="min-w-0">
+              <div class="font-display font-bold text-base truncate group-hover:text-festive-600 transition">
+                ${escapeHTML(p.name)}
+              </div>
+              <div class="text-xs ${alreadyViewed ? 'text-emerald-600 font-medium' : 'text-slate-400'} mt-0.5 flex items-center gap-1">
+                ${alreadyViewed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i> Já visualizado' : 'Toque para ver'}
+              </div>
+            </div>
+            <div class="w-9 h-9 rounded-xl ${alreadyViewed ? 'bg-emerald-100 text-emerald-600' : 'bg-festive-50 text-festive-600 group-hover:bg-festive-600 group-hover:text-white'} flex items-center justify-center shrink-0 transition">
+              <i data-lucide="${alreadyViewed ? 'check-circle-2' : 'gift'}" class="w-4 h-4"></i>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function startInPersonReveal(personId) {
+      const person = appState.participants.find(p => p.id === personId);
+      if (!person) return;
+
+      currentActivePersonId = personId;
+      document.getElementById('confirm-person-name').textContent = person.name;
+
+      document.getElementById('in-person-grid-view').classList.add('hidden');
+      document.getElementById('in-person-reveal-view').classList.remove('hidden');
+      document.getElementById('in-person-confirm-step').classList.remove('hidden');
+      document.getElementById('in-person-result-step').classList.add('hidden');
+    }
+
+    function cancelInPersonReveal() {
+      currentActivePersonId = null;
+      renderInPersonGrid();
+    }
+
+    function confirmInPersonReveal() {
+      if (!currentActivePersonId || !appState.drawResults) return;
+
+      const giver = appState.participants.find(p => p.id === currentActivePersonId);
+      const receiverId = appState.drawResults[currentActivePersonId];
+      const receiver = appState.participants.find(p => p.id === receiverId);
+
+      if (!giver || !receiver) return;
+
+      document.getElementById('result-giver-name').textContent = giver.name;
+      document.getElementById('result-receiver-name').textContent = receiver.name;
+      document.getElementById('result-receiver-wish').textContent = receiver.wish || 'Nenhuma dica de presente informada.';
+
+      if (!appState.viewedIds.includes(giver.id)) {
+        appState.viewedIds.push(giver.id);
+        saveState();
+      }
+
+      document.getElementById('in-person-confirm-step').classList.add('hidden');
+      document.getElementById('in-person-result-step').classList.remove('hidden');
+      fireConfetti();
+    }
+
+    function finishInPersonTurn() {
+      currentActivePersonId = null;
+      renderInPersonGrid();
+    }
+
+    // --- Modo Online ("Links / WhatsApp") ---
+    function buildSecretShareData(giver) {
+      const receiverId = appState.drawResults[giver.id];
+      const receiver = appState.participants.find(p => p.id === receiverId);
+
+      const payload = {
+        e: appState.event.name || 'Amigo Secreto',
+        d: appState.event.date || '',
+        b: appState.event.budget || '',
+        g: giver.name,
+        r: receiver ? receiver.name : '',
+        w: receiver ? (receiver.wish || '') : ''
+      };
+
+      const encoded = encodePayloadBase64(payload);
+      const baseUrl = window.location.href.split('#')[0];
+      const secretUrl = `${baseUrl}#r=${encoded}`;
+
+      let message = `🎁 *${payload.e}* 🎁\n\n`;
+      message += `Olá, *${giver.name}*! O sorteio já foi realizado.\n`;
+      if (payload.d) message += `📅 *Data/Local:* ${payload.d}\n`;
+      if (payload.b) message += `💰 *Valor sugerido:* ${payload.b}\n`;
+      message += `\nToque no link secreto abaixo para descobrir quem você tirou (não mostre para ninguém!):\n${secretUrl}`;
+
+      return { secretUrl, message };
+    }
+
+    function renderOnlineLinks() {
+      const container = document.getElementById('online-links-list');
+      container.innerHTML = appState.participants.map(giver => {
+        const { secretUrl, message } = buildSecretShareData(giver);
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div class="min-w-0">
+              <div class="font-display font-bold text-base text-slate-900 truncate">${escapeHTML(giver.name)}</div>
+              <div class="text-xs text-slate-400 truncate max-w-xs sm:max-w-sm mt-0.5">${escapeHTML(secretUrl)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="copyInviteMessage('${giver.id}')" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Copiar Convite
+              </button>
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                WhatsApp
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function copyInviteMessage(giverId) {
+      const giver = appState.participants.find(p => p.id === giverId);
+      if (!giver) return;
+
+      const { message } = buildSecretShareData(giver);
+
+      // Usa textarea oculta + execCommand('copy') para compatibilidade total em iframes
+      const tempTextArea = document.createElement('textarea');
+      tempTextArea.value = message;
+      tempTextArea.style.position = 'fixed';
+      tempTextArea.style.left = '-9999px';
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast(`Convite secreto de ${giver.name} copiado!`, 'success');
+      } catch (err) {
+        showToast('Não foi possível copiar automaticamente.', 'error');
+      }
+      document.body.removeChild(tempTextArea);
+    }
+
+    // =========================================================================
+    // 7. MODO DE VISUALIZAÇÃO DE LINK SECRETO (#r=...)
+    // =========================================================================
+    function checkSecretHashRoute() {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith('#r=')) {
+        const encoded = hash.slice(3);
+        const data = decodePayloadBase64(encoded);
+        if (data && data.g && data.r) {
+          showSecretLinkScreen(data);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function showSecretLinkScreen(data) {
+      document.getElementById('main-app-view').classList.add('hidden');
+      const linkView = document.getElementById('secret-link-view');
+      linkView.classList.remove('hidden');
+      linkView.classList.add('flex');
+
+      document.getElementById('link-event-name').textContent = data.e || 'Amigo Secreto';
+      document.getElementById('link-giver-name').textContent = data.g;
+      document.getElementById('link-receiver-name').textContent = data.r;
+      document.getElementById('link-receiver-wish').textContent = data.w || 'Nenhuma dica de presente informada.';
+
+      const metaContainer = document.getElementById('link-event-meta');
+      const badges = [];
+      if (data.d) badges.push(`<span class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm">📅 ${escapeHTML(data.d)}</span>`);
+      if (data.b) badges.push(`<span class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm">💰 ${escapeHTML(data.b)}</span>`);
+      metaContainer.innerHTML = badges.join('');
+
+      document.getElementById('link-locked-box').classList.remove('hidden');
+      document.getElementById('link-revealed-box').classList.add('hidden');
+
+      lucide.createIcons();
+    }
+
+    function unlockSecretLinkCard() {
+      document.getElementById('link-locked-box').classList.add('hidden');
+      document.getElementById('link-revealed-box').classList.remove('hidden');
+      fireConfetti();
+    }
+
+    function hideSecretLinkCard() {
+      document.getElementById('link-revealed-box').classList.add('hidden');
+      document.getElementById('link-locked-box').classList.remove('hidden');
+    }
+
+    function exitSecretLinkMode() {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      document.getElementById('secret-link-view').classList.add('hidden');
+      document.getElementById('secret-link-view').classList.remove('flex');
+      document.getElementById('main-app-view').classList.remove('hidden');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 8. CONTROLADOR GERAL E INICIALIZAÇÃO
+    // =========================================================================
+    function renderApp() {
+      const stageTabs = document.getElementById('stage-tabs');
+      const setupSec = document.getElementById('setup-section');
+      const revealSec = document.getElementById('reveal-section');
+      const tabSetup = document.getElementById('tab-setup');
+      const tabReveal = document.getElementById('tab-reveal');
+
+      if (appState.drawResults) {
+        stageTabs.classList.remove('hidden');
+      } else {
+        stageTabs.classList.add('hidden');
+        appState.activeStage = 'setup';
+      }
+
+      if (appState.activeStage === 'reveal' && appState.drawResults) {
+        setupSec.classList.add('hidden');
+        revealSec.classList.remove('hidden');
+        tabReveal.className = 'py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition bg-festive-600 text-white shadow-sm';
+        tabSetup.className = 'py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100';
+        renderRevealSection();
+      } else {
+        revealSec.classList.add('hidden');
+        setupSec.classList.remove('hidden');
+        tabSetup.className = 'py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition bg-festive-600 text-white shadow-sm';
+        tabReveal.className = 'py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100';
+        renderSetup();
+      }
+
+      lucide.createIcons();
+    }
+
+    // Suporte à tecla Enter nos campos de cadastro
+    document.getElementById('input-name').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addParticipant();
+    });
+    document.getElementById('input-wish').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addParticipant();
+    });
+
+    // Monitora mudanças de hash na URL (caso o usuário cole um link secreto na mesma aba)
+    window.addEventListener('hashchange', () => {
+      if (!checkSecretHashRoute()) {
+        exitSecretLinkMode();
+      }
+    });
+
+    // Inicialização
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!checkSecretHashRoute()) {
+        loadState();
+        renderApp();
+      }
+    });
+  </script>
+</body>
+</html>
+```
